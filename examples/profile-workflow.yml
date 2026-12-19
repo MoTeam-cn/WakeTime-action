@@ -1,0 +1,17 @@
+name: Waka Readme
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * *"
+permissions:
+  contents: write
+jobs:
+  update-readme:
+    name: Update coding stats from self-hosted WakaTime
+    uses: MoTeam-cn/WakeTime-action/.github/workflows/update-readme.yml@v1
+    with:
+      base_url: ${{ vars.WAKATIME_BASE_URL }}
+      range: last_7_days
+      top_languages: 5
+    secrets:
+      api_key: ${{ secrets.WAKATIME_SELF_HOSTED_API_KEY }}

@@ -1,0 +1,59 @@
+name: Update README from self-hosted WakaTime
+on:
+  workflow_call:
+    inputs:
+      base_url:
+        description: Final HTTPS base URL of the self-hosted WakaTime instance
+        type: string
+        required: true
+      range:
+        description: WakaTime stats range
+        type: string
+        default: last_7_days
+      top_languages:
+        description: Number of languages to show (1–15)
+        type: number
+        default: 5
+    secrets:
+      api_key:
+        description: Dedicated self-hosted WakaTime API key
+        required: true
+permissions:
+  contents: write
+jobs:
+  update:
+    if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: self-hosted-waka-readme-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out the caller's default branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Fetch language stats and update the marked block
+        shell: bash
+        env:
+          WAKA_README_RUN: "1"
+          WAKA_BASE: ${{ inputs.base_url }}
+          WAKA_RANGE: ${{ inputs.range }}
+          WAKA_TOP: ${{ inputs.top_languages }}
+          WAKA_KEY: ${{ secrets.api_key }}
+        run: |
+          node --input-type=module <<'WAKA_NODE'
+__SCRIPT__
+          WAKA_NODE
+      - name: Commit README only when changed
+        shell: bash
+        env:
+          TARGET_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if git diff --quiet -- README.md; then
+            echo "No README changes to commit."
+            exit 0
+          fi
+          git add -- README.md
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs: refresh WakaTime stats'
+          git push origin "HEAD:refs/heads/$TARGET_BRANCH"
